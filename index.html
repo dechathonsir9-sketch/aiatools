@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>AIA Sales Tool</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Sarabun', -apple-system, sans-serif;
+      background: #f5f5f5;
+      padding: 15px;
+      color: #1a1a1a;
+      margin: 0;
+    }
+
+    h1 {
+      text-align: center;
+      color: #c8102e;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      font-size: 22px;
+    }
+
+    /* FORM */
+    .form {
+      display: flex;
+      gap: 10px;
+      margin: 20px 0;
+    }
+
+    select, input {
+      flex: 1;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid #e0e0e0;
+      font-size: 16px;
+      background: white;
+    }
+
+    button {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 12px;
+      background: #c8102e;
+      color: white;
+      font-size: 16px;
+      font-weight: 600;
+      box-shadow: 0 4px 10px rgba(200, 16, 46, 0.2);
+    }
+
+    /* TABLE SCROLL */
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin-top: 20px;
+      border-radius: 12px;
+    }
+
+    .table {
+      min-width: 600px;
+      padding-top: 15px; /* เพิ่มพื้นที่ด้านบนให้ Badge */
+      padding-bottom: 10px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1.5fr repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .cell {
+      padding: 12px 5px;
+      border-radius: 12px;
+      text-align: center;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column; /* ปรับให้เรียงจากบนลงล่าง */
+      align-items: center;
+      justify-content: center;
+      background: white;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+      position: relative;
+    }
+
+    /* COLORS */
+    .header {
+      background: #c8102e;
+      color: white;
+      font-weight: 600;
+    }
+
+    .label {
+      background: #eeeeee;
+      text-align: left;
+      padding-left: 10px;
+      font-weight: 500;
+      align-items: flex-start;
+      justify-content: center;
+    }
+
+    .yellow { background: #f6e7b2; font-weight: 500; }
+    .blue { background: #cde8ef; font-weight: 500; }
+
+    .highlight {
+      border: 2px solid #c8102e;
+    }
+
+    /* ✅ ปรับ Badge ให้ไปอยู่ด้านบนตัวเลข */
+    .badge {
+      background: #c8102e;
+      color: white;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: 600;
+      margin-bottom: 4px; /* เว้นระยะห่างจากตัวเลข */
+    }
+
+    /* 💰 PRICE */
+    .price {
+      font-size: 16px;
+      font-weight: 700;
+      color: #c8102e;
+    }
+
+    .hint {
+      text-align: center;
+      font-size: 12px;
+      color: #888;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>💎 AIA Health Happy</h1>
+
+  <div class="form">
+    <select id="gender">
+      <option value="male">👨 ชาย</option>
+      <option value="female">👩 หญิง</option>
+    </select>
+    <input type="number" id="age" placeholder="🎂 อายุ" inputmode="numeric">
+  </div>
+
+  <button onclick="calc()">✨ คำนวณเบี้ย</button>
+
+  <div id="error" style="color:red; text-align:center; margin-top:10px;"></div>
+  
+  <div class="table-scroll">
+    <div id="result"></div>
+  </div>
+  
+  <div id="scrollHint" class="hint" style="display:none;">⬅️ เลื่อนซ้าย-ขวา เพื่อดูแผนทั้งหมด ➡️</div>
+
+  <script>
+    const rateTable = [
+      { min: 11, max: 15, male: [16400, 20200, 25500, 33400], female: [14400, 18200, 21600, 27900] },
+      { min: 16, max: 20, male: [13500, 16500, 20100, 26200], female: [15200, 19100, 23100, 30300] },
+      { min: 21, max: 25, male: [13700, 16900, 21600, 28000], female: [17200, 21500, 27000, 35300] },
+      { min: 26, max: 30, male: [14700, 18300, 26100, 33800], female: [17500, 21800, 30600, 38000] },
+      { min: 31, max: 35, male: [15100, 18900, 29400, 37800], female: [18400, 22700, 34200, 42300] },
+      { min: 36, max: 40, male: [17000, 20800, 31800, 40900], female: [20400, 25100, 37200, 46000] },
+      { min: 41, max: 45, male: [19200, 23800, 36000, 47300], female: [22300, 27800, 42900, 53600] },
+      { min: 46, max: 50, male: [21600, 26700, 40200, 52400], female: [24500, 30400, 46500, 60700] },
+      { min: 51, max: 55, male: [28300, 35000, 50100, 65300], female: [28500, 35200, 50700, 65500] },
+      { min: 56, max: 59, male: [34100, 42300, 63900, 83000], female: [34400, 42500, 65100, 84600] },
+      { min: 60, max: 65, male: [40900, 50600, 72300, 94100], female: [41500, 50800, 73500, 95700] },
+      { min: 66, max: 70, male: [59400, 72100, 105000, 136700], female: [60800, 74000, 107100, 139300] },
+      { min: 71, max: 75, male: [85400, 104000, 152100, 197800], female: [88200, 107500, 155700, 202000] },
+      { min: 76, max: 80, male: [122900, 150000, 219900, 286300], female: [126300, 154400, 224700, 291800] },
+      { min: 81, max: 85, male: [177800, 217100, 318300, 414700], female: [182700, 223400, 325500, 422700] },
+      { min: 86, max: 90, male: [204500, 249700, 366000, 476900], female: [210100, 256900, 374400, 486100] },
+      { min: 91, max: 95, male: [235200, 287200, 420900, 548400], female: [241600, 295400, 430500, 559000] },
+      { min: 96, max: 98, male: [270500, 330300, 484200, 630700], female: [277800, 339700, 495000, 642900] }
+    ];
+
+    function calc() {
+      let age = parseInt(document.getElementById("age").value);
+      let gender = document.getElementById("gender").value;
+      document.getElementById("error").innerHTML = "";
+      document.getElementById("result").innerHTML = "";
+      document.getElementById("scrollHint").style.display = "none";
+
+      if (isNaN(age)) {
+        document.getElementById("error").innerHTML = "❗ กรุณาใส่อายุ";
+        return;
+      }
+      let row = rateTable.find(r => age >= r.min && age <= r.max);
+      if (!row) {
+        document.getElementById("error").innerHTML = "❗ อายุอยู่นอกช่วง";
+        return;
+      }
+      let d = row[gender];
+      
+      document.getElementById("scrollHint").style.display = "block";
+      document.getElementById("result").innerHTML = `
+      <div class="table">
+        <div class="row">
+          <div class="cell label">💰 เบี้ยต่อปี</div>
+          <div class="cell"><div class="price">${d[0].toLocaleString()}</div></div>
+          <div class="cell highlight">
+            <div class="badge">⭐ แนะนำ</div>
+            <div class="price">${d[1].toLocaleString()}</div>
+          </div>
+          <div class="cell"><div class="price">${d[2].toLocaleString()}</div></div>
+          <div class="cell"><div class="price">${d[3].toLocaleString()}</div></div>
+        </div>
+
+        <div class="row">
+          <div class="cell header">ความคุ้มครอง</div>
+          <div class="cell header">1M</div>
+          <div class="cell header highlight">5M</div>
+          <div class="cell header">15M</div>
+          <div class="cell header">25M</div>
+        </div>
+
+        <div class="row">
+          <div class="cell label">ค่าห้อง / อาหาร</div>
+          <div class="cell yellow">1,500</div>
+          <div class="cell yellow highlight">3,000</div>
+          <div class="cell yellow">6,000</div>
+          <div class="cell yellow">9,000</div>
+        </div>
+
+        <div class="row">
+          <div class="cell label">ค่ารักษาเหมาจ่าย</div>
+          <div class="cell blue">ตามจริง</div>
+          <div class="cell blue highlight">ตามจริง</div>
+          <div class="cell blue">ตามจริง</div>
+          <div class="cell blue">ตามจริง</div>
+        </div>
+
+        <div class="row">
+          <div class="cell label">ค่าแพทย์</div>
+          <div class="cell yellow">1,000</div>
+          <div class="cell yellow highlight">2,000</div>
+          <div class="cell yellow">4,000</div>
+          <div class="cell yellow">6,000</div>
+        </div>
+
+        <div class="row">
+          <div class="cell label">ค่ายากลับบ้าน</div>
+          <div class="cell yellow">20,000</div>
+          <div class="cell yellow highlight">20,000</div>
+          <div class="cell yellow">20,000</div>
+          <div class="cell blue">ตามจริง</div>
+        </div>
+
+        <div class="row">
+          <div class="cell label">OPD</div>
+          <div class="cell">-</div>
+          <div class="cell highlight">-</div>
+          <div class="cell">-</div>
+          <div class="cell">2,000/ครั้ง</div>
+        </div>
+
+        <div class="row">
+          <div class="cell label">โรคร้ายแรง (x2)</div>
+          <div class="cell yellow">2M</div>
+          <div class="cell yellow highlight">10M</div>
+          <div class="cell yellow">30M</div>
+          <div class="cell yellow">50M</div>
+        </div>
+      </div>
+      `;
+      document.activeElement.blur();
+    }
+  </script>
+</body>
+</html>
